@@ -41,6 +41,7 @@
   .tile:nth-child(5){animation-delay:.2s} .tile:nth-child(6){animation-delay:.25s}
   .tile:nth-child(7){animation-delay:.3s} .tile:nth-child(8){animation-delay:.35s}
   .tile:nth-child(9){animation-delay:.4s} .tile:nth-child(10){animation-delay:.45s}
+  .tile:nth-child(11){animation-delay:.5s} .tile:nth-child(12){animation-delay:.55s}
   @keyframes tilein{0%{transform:translateY(16px) scale(.92); opacity:0;}100%{transform:none; opacity:1;}}
   .tile:active{transform:translateY(4px); box-shadow:0 4px 0 rgba(0,0,0,.16);}
   .hello{text-align:center; font-size:clamp(20px,5.5vw,34px); font-weight:800; padding:2px 0 0;}
@@ -174,6 +175,7 @@
     <button class="tile" style="background:var(--p6)" onclick="go('words')"><span class="emoji">📖</span>Words</button>
     <button class="tile" style="background:var(--p3)" onclick="go('numbers')"><span class="emoji">🔢</span>Numbers</button>
     <button class="tile" style="background:var(--p5)" onclick="go('count')"><span class="emoji">🧮</span>Count</button>
+    <button class="tile" style="background:var(--p1)" onclick="go('songs')"><span class="emoji">🎵</span>Songs</button>
     <button class="tile" style="background:var(--p2)" onclick="go('stars')"><span class="emoji">⭐</span>My Stars</button>
   </div>
 </section>
@@ -302,6 +304,16 @@
   </div>
 </section>
 
+<!-- SONGS (sing-along with a melody) -->
+<section id="songs" class="screen">
+  <div class="topbar"><button class="btn circle" style="background:var(--p6)" onclick="go('home')">🏠</button><h1>Songs</h1><div class="stars" id="st9">⭐0</div></div>
+  <div class="stage">
+    <div class="prompt" id="songNow">Pick a song to sing! 🎵</div>
+    <div class="controls" id="songList" style="flex-direction:column; gap:14px; width:min(86vw,460px)"></div>
+  </div>
+  <div class="fox-helper fox-slot" onclick="say('Pick a song and sing with me!')"></div>
+</section>
+
 <!-- COLOR (coloring book) -->
 <section id="color" class="screen">
   <div class="topbar"><button class="btn circle" style="background:var(--p6)" onclick="go('home')">🏠</button><h1>Color</h1><div class="stars" id="st5">⭐0</div></div>
@@ -381,6 +393,7 @@ function go(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.rem
   if(id==='count'){ newCount(); }
   if(id==='puzzle'){ newPuzzle(); say('Drag each shape to its matching home!'); }
   if(id==='math'){ newMath(); }
+  if(id==='songs'){ buildSongs(); say('Pick a song and sing with me!'); }
   if(id==='letters'){ bump($('letterCard')); say("Let's learn letters! Tap to hear them."); }
   if(id==='words'){ bump($('wordCard')); say("Let's read a word! I will sound it out."); }
   if(id==='numbers'){ bump($('numCard')); say("Let's count numbers with me!"); }
@@ -398,7 +411,7 @@ if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=pickVoice; pick
 function say(t){ foxTalk(true); clearTimeout(_talkT); _talkT=setTimeout(()=>foxTalk(false), Math.min(6000,Math.max(700,t.length*68)));
   try{
     if(window.AndroidTTS && AndroidTTS.say){ AndroidTTS.say(t); return; }   // packaged app: use native Android voice
-    speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); if(voice)u.voice=voice; u.rate=.8; u.pitch=1.1;
+    speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); if(voice)u.voice=voice; u.rate=.85; u.pitch=1.2;
     u.onend=()=>foxTalk(false); speechSynthesis.speak(u);
   }catch(e){} }
 let actx;
@@ -411,7 +424,7 @@ function addStar(msg){ const before=getStars(); const now=before+1; localStorage
   const newSticker=(now%5===0);
   say((msg||'Great job!')+(newSticker?' You earned a new sticker!':''));
   $('pop').classList.add('on'); setTimeout(()=>$('pop').classList.remove('on'),1100); confetti(); }
-function refreshStars(){ const s='⭐'+getStars(); ['st1','st2','st3','st4','st5','st6','st7','st8'].forEach(id=>{ const el=$(id); if(el) el.textContent=s; }); }
+function refreshStars(){ const s='⭐'+getStars(); ['st1','st2','st3','st4','st5','st6','st7','st8','st9'].forEach(id=>{ const el=$(id); if(el) el.textContent=s; }); }
 function renderStickers(){ const shelf=$('stickerShelf'); if(!shelf)return; const n=Math.floor(getStars()/5); shelf.innerHTML='';
   if(n===0){ shelf.innerHTML='<span style="font-size:min(4.5vw,20px);opacity:.5">No stickers yet — play to earn!</span>'; return; }
   for(let i=0;i<n;i++){ const s=document.createElement('span'); s.textContent=STICKERS[i%STICKERS.length]; s.style.animation='pop2 .4s ease both'; s.style.animationDelay=(i*0.05)+'s'; shelf.appendChild(s); } }
@@ -529,8 +542,49 @@ const CAT_ART=`<svg viewBox="0 0 100 105" xmlns="http://www.w3.org/2000/svg">
  <circle class="feat" cx="41" cy="46" r="3" fill="#3a2e55"/>
  <circle class="feat" cx="59" cy="46" r="3" fill="#3a2e55"/>
  <path class="feat" d="M46 54 L54 54 L50 59 Z" fill="#3a2e55"/></svg>`;
-const PICS=[FOX_ART,BFLY_ART,FLOWER_ART,FISH_ART,HOUSE_ART,CAT_ART];
-const PICNAME=['a fox like me','a butterfly','a flower','a fish','a house','a cat'];
+const UNICORN_ART=`<svg viewBox="0 0 100 105" xmlns="http://www.w3.org/2000/svg">
+ <path class="region" d="M28 42 L22 18 L43 34 Z"/>
+ <path class="region" d="M72 42 L78 18 L57 34 Z"/>
+ <path class="region" d="M50 6 L44 36 L56 36 Z"/>
+ <path class="region" d="M72 42 Q92 52 84 86 Q78 80 70 84 Q74 64 64 50 Z"/>
+ <ellipse class="region" cx="50" cy="62" rx="30" ry="32"/>
+ <circle class="feat" cx="41" cy="60" r="3" fill="#3a2e55"/>
+ <circle class="feat" cx="60" cy="60" r="3" fill="#3a2e55"/>
+ <path class="feat" d="M44 74 Q50 80 56 74" stroke="#3a2e55" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+const DINO_ART=`<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+ <path class="region" d="M30 80 Q10 82 6 70 Q18 68 32 72 Z"/>
+ <ellipse class="region" cx="58" cy="76" rx="30" ry="20"/>
+ <path class="region" d="M78 74 Q96 70 96 46 Q96 36 86 36 Q76 36 76 48 Q76 64 78 74 Z"/>
+ <rect class="region" x="44" y="90" width="10" height="18" rx="3"/>
+ <rect class="region" x="64" y="90" width="10" height="18" rx="3"/>
+ <path class="region" d="M42 58 L48 46 L54 58 Z"/>
+ <path class="region" d="M56 56 L62 44 L68 56 Z"/>
+ <circle class="feat" cx="88" cy="48" r="2.6" fill="#3a2e55"/></svg>`;
+const CAR_ART=`<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+ <path class="region" d="M12 82 L20 62 L42 62 L54 48 L84 48 L96 62 L108 66 Q114 68 114 76 L114 84 Q114 88 108 88 L16 88 Q10 88 10 82 Z"/>
+ <path class="region" d="M54 50 L82 50 L92 62 L58 62 Z"/>
+ <circle class="region" cx="38" cy="88" r="12"/>
+ <circle class="region" cx="90" cy="88" r="12"/></svg>`;
+const RAINBOW_ART=`<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+ <path class="region" d="M8 104 A52 52 0 0 1 112 104 L96 104 A36 36 0 0 0 24 104 Z"/>
+ <path class="region" d="M24 104 A36 36 0 0 1 96 104 L80 104 A20 20 0 0 0 40 104 Z"/>
+ <path class="region" d="M40 104 A20 20 0 0 1 80 104 L66 104 A6 6 0 0 0 54 104 Z"/>
+ <ellipse class="region" cx="16" cy="104" rx="13" ry="8"/>
+ <ellipse class="region" cx="104" cy="104" rx="13" ry="8"/></svg>`;
+const ICECREAM_ART=`<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+ <path class="region" d="M42 66 L78 66 L60 114 Z"/>
+ <circle class="region" cx="60" cy="54" r="19"/>
+ <circle class="region" cx="60" cy="34" r="16"/>
+ <circle class="region" cx="60" cy="18" r="6"/></svg>`;
+const ROCKET_ART=`<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+ <path class="region" d="M60 8 Q80 30 80 66 L40 66 Q40 30 60 8 Z"/>
+ <path class="region" d="M40 60 L24 82 L40 80 Z"/>
+ <path class="region" d="M80 60 L96 82 L80 80 Z"/>
+ <rect class="region" x="44" y="66" width="32" height="12" rx="3"/>
+ <circle class="region" cx="60" cy="40" r="9"/>
+ <path class="region" d="M50 78 Q60 102 70 78 Z"/></svg>`;
+const PICS=[FOX_ART,CAT_ART,UNICORN_ART,DINO_ART,CAR_ART,RAINBOW_ART,ICECREAM_ART,ROCKET_ART,BFLY_ART,FLOWER_ART,FISH_ART,HOUSE_ART];
+const PICNAME=['a fox like me','a cat','a unicorn','a dinosaur','a car','a rainbow','an ice cream','a rocket','a butterfly','a flower','a fish','a house'];
 let selColor='#ff5d8f', colorReady=false, pic=0;
 function initColor(){ buildColorPalette(); loadPicture(); colorReady=true; }
 const COLOR_PALETTE=['#ff5d8f','#ff2d55','#ff7a59','#ffb13d','#ffe14d','#9be15d','#3dd6a8','#2ec4b6','#4ea8ff','#5b7cff','#9b6bff','#d16bff','#ff6bd6','#8b5a2b','#000000','#ffffff'];
@@ -623,6 +677,30 @@ function pickMath(v,b){ if(v===mathAns){ b.style.background='var(--p3)'; $('math
   else { b.classList.add('shake'); say('Oops, try again!'); setTimeout(()=>b.classList.remove('shake'),450); } }
 function sayMath(){ say(mathSayTxt||'How many do you see?'); }
 
+/* ---- songs (little melody + sing-along line) ---- */
+const NOTE={C:261.63,D:293.66,E:329.63,F:349.23,G:392.0,A:440.0,B:493.88,c:523.25,d:587.33,e:659.25};
+const SONGS=[
+ {icon:'🔤',title:'ABC Song',bg:'var(--p4)',line:'A B C D E F G, H I J K L M N O P, Q R S, T U V, W X Y and Z. Now I know my A B C!',
+  mel:[['C',1],['C',1],['G',1],['G',1],['A',1],['A',1],['G',2],['F',1],['F',1],['E',1],['E',1],['D',1],['D',1],['C',2]]},
+ {icon:'🔢',title:'Counting Song',bg:'var(--p3)',line:'One, two, three, four, five, six, seven, eight, nine, ten!',
+  mel:[['C',1],['D',1],['E',1],['F',1],['G',2],['G',1],['A',1],['B',1],['c',1],['c',2]]},
+ {icon:'🦊',title:"Rafi's Song",bg:'var(--p1)',line:'La la la! I am Rafi the fox. I love to play and learn with you all day!',
+  mel:[['G',1],['G',1],['A',1],['G',1],['c',1],['B',2],['G',1],['G',1],['A',1],['G',1],['d',1],['c',2]]},
+ {icon:'⭐',title:'Twinkle Star',bg:'var(--p2)',line:'Twinkle, twinkle, little star, how I wonder what you are!',
+  mel:[['C',1],['C',1],['G',1],['G',1],['A',1],['A',1],['G',2],['F',1],['F',1],['E',1],['E',1],['D',1],['D',1],['C',2]]},
+];
+function buildSongs(){ const box=$('songList'); if(!box||box.childElementCount)return;
+  SONGS.forEach((s,i)=>{ const b=document.createElement('button'); b.className='btn pill'; b.style.background=s.bg; b.style.fontSize='24px'; b.style.padding='18px'; b.textContent=s.icon+'  '+s.title; b.onclick=()=>playSong(i); box.appendChild(b); }); }
+function playSong(i){ const s=SONGS[i]; $('songNow').textContent=s.icon+' '+s.title; playTune(s.mel); say(s.line); foxCelebrate(); }
+function playTune(notes){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); let t=actx.currentTime+0.06; const beat=0.34;
+  notes.forEach(([n,b])=>{ const f=NOTE[n]||0; const dur=b*beat; if(f>0){ const g=actx.createGain(); g.connect(actx.destination); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.2,t+.03); g.gain.exponentialRampToValueAtTime(.0001,t+dur*.92); const o=actx.createOscillator(); o.type='triangle'; o.frequency.value=f; o.connect(g); o.start(t); o.stop(t+dur); } t+=dur; }); }catch(e){} }
+
+/* ---- daily surprise (a new sticker the first time she opens it each day) ---- */
+function showBigPop(txt){ const b=document.querySelector('#pop .big'); const old=b.textContent; b.textContent=txt; $('pop').classList.add('on'); setTimeout(()=>{ $('pop').classList.remove('on'); b.textContent=old; },1600); }
+function dailySurprise(){ try{ const today=new Date().toDateString(); if(localStorage.getItem('lastOpen')===today)return; localStorage.setItem('lastOpen',today);
+  setTimeout(()=>{ const s=STICKERS[Math.floor(Math.random()*STICKERS.length)]; showBigPop(s); confetti(); foxCelebrate();
+    say((name?('Welcome back '+name+'! '):'Welcome back! ')+'Here is a surprise just for you today!'); },1000); }catch(e){} }
+
 /* ---- online content pack: fresh daily content from the internet, with offline fallback ---- */
 function applyPack(p){ try{
     if(p && Array.isArray(p.stories) && p.stories.length){ STORIES=p.stories.map(s=>({title:s.title||'Story', pages:(s.pages||[]).map(pg=>({t:pg.t||'', e:pg.e||pg.emojis||[]}))})); if(si>=STORIES.length)si=0; if(!STORIES[si]||pi>=STORIES[si].pages.length)pi=0; }
@@ -636,6 +714,7 @@ fetch('pack.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).
 
 window.addEventListener('resize',()=>{ if($('draw').classList.contains('on')) fitCanvas(); if($('puzzle').classList.contains('on')) newPuzzle(); });
 refreshStars();
+dailySurprise();
 </script>
 </body>
 </html>
