@@ -40,6 +40,7 @@
   .tile:nth-child(2){animation-delay:.05s} .tile:nth-child(3){animation-delay:.1s} .tile:nth-child(4){animation-delay:.15s}
   .tile:nth-child(5){animation-delay:.2s} .tile:nth-child(6){animation-delay:.25s}
   .tile:nth-child(7){animation-delay:.3s} .tile:nth-child(8){animation-delay:.35s}
+  .tile:nth-child(9){animation-delay:.4s} .tile:nth-child(10){animation-delay:.45s}
   @keyframes tilein{0%{transform:translateY(16px) scale(.92); opacity:0;}100%{transform:none; opacity:1;}}
   .tile:active{transform:translateY(4px); box-shadow:0 4px 0 rgba(0,0,0,.16);}
   .hello{text-align:center; font-size:clamp(20px,5.5vw,34px); font-weight:800; padding:2px 0 0;}
@@ -111,13 +112,37 @@
   .scene-fox{width:min(30vw,190px); height:min(30vw,190px); display:inline-block;}
   #storyText{font-size:clamp(24px,6vw,40px); font-weight:800; text-align:center; padding:4px 16px 2px; min-height:1.6em;}
 
+  /* wrong-answer shake */
+  .shake{animation:shake .42s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-9px);}60%{transform:translateX(9px);}}
+
+  /* PUZZLE (drag a shape onto its matching home) */
+  #puzCard{aspect-ratio:auto; width:min(94vw,640px); height:54vh; max-height:none; position:relative; overflow:hidden; display:block; background:#fff;}
+  .shape{position:absolute; width:var(--sz,80px); height:var(--sz,80px); touch-action:none;}
+  .slot{background:#e7eaf2;}
+  .piece{cursor:grab; box-shadow:0 5px 0 rgba(0,0,0,.15); transition:left .18s ease, top .18s ease;}
+  .piece.dragging{transition:none; filter:drop-shadow(0 10px 12px rgba(0,0,0,.28)); z-index:20;}
+  .piece.locked{cursor:default; box-shadow:none;}
+  .sh-circle{border-radius:50%;}
+  .sh-square{border-radius:16px;}
+  .sh-triangle{clip-path:polygon(50% 2%,98% 98%,2% 98%);}
+  .sh-star{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);}
+  .sh-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+  .sh-heart{clip-path:polygon(50% 100%,12% 58%,4% 34%,22% 14%,50% 30%,78% 14%,96% 34%,88% 58%);}
+
+  /* MATH (count & add) */
+  #mathCard{aspect-ratio:auto; width:min(92vw,620px); height:38vh; max-height:none; flex-direction:column; gap:1.4vh; padding:2vh;}
+  #mathObjs{font-size:min(12vw,62px); display:flex; flex-wrap:wrap; gap:.4vw; justify-content:center; align-items:center; max-width:94%; line-height:1.1;}
+  #mathExpr{font-size:clamp(26px,8vw,50px); font-weight:900; color:var(--ink);}
+  #mathChoices .btn{min-width:78px; font-size:32px; background:var(--p4);}
+
   /* landscape: tiles in 3 columns, shorter cards */
   @media (orientation:landscape){
     #home .grid{grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; gap:12px; padding:12px;}
     .tile .emoji{font-size:clamp(34px,9vh,78px);}
     .mascot-big{width:clamp(80px,15vh,120px); height:clamp(80px,15vh,120px);}
     .card{aspect-ratio:auto; width:min(70vw,560px); height:60vh; max-height:none;}
-    #countCard{height:60vh;}
+    #countCard{height:60vh;} #puzCard{height:64vh;} #mathCard{height:48vh;}
     .bigchar{font-size:min(32vh,240px);} .bigemoji{font-size:min(18vh,140px);}
     #lchar{font-size:min(26vh,190px);}
   }
@@ -143,6 +168,8 @@
     <button class="tile" style="background:var(--p3)" onclick="go('color')"><span class="emoji">🖍️</span>Color</button>
     <button class="tile" style="background:var(--p5)" onclick="go('stories')"><span class="emoji">📚</span>Stories</button>
     <button class="tile" style="background:var(--p1)" onclick="go('draw')"><span class="emoji">🎨</span>Draw</button>
+    <button class="tile" style="background:var(--p2)" onclick="go('puzzle')"><span class="emoji">🧩</span>Puzzle</button>
+    <button class="tile" style="background:var(--p6)" onclick="go('math')"><span class="emoji">➕</span>Math</button>
     <button class="tile" style="background:var(--p4)" onclick="go('letters')"><span class="emoji">🔤</span>Letters</button>
     <button class="tile" style="background:var(--p6)" onclick="go('words')"><span class="emoji">📖</span>Words</button>
     <button class="tile" style="background:var(--p3)" onclick="go('numbers')"><span class="emoji">🔢</span>Numbers</button>
@@ -217,6 +244,35 @@
     </div>
   </div>
   <div class="fox-helper fox-slot" onclick="sayCountPrompt()"></div>
+</section>
+
+<!-- PUZZLE (drag a shape onto its matching home) -->
+<section id="puzzle" class="screen">
+  <div class="topbar"><button class="btn circle" style="background:var(--p6)" onclick="go('home')">🏠</button><h1>Puzzle</h1><div class="stars" id="st7">⭐0</div></div>
+  <div class="stage">
+    <div class="prompt" id="puzPrompt">Drag each shape to its home!</div>
+    <div class="card" id="puzCard"></div>
+    <div class="controls">
+      <button class="btn pill" style="background:var(--p3)" onclick="say('Drag each colored shape to the gray shape that matches it!')">🔊 How?</button>
+      <button class="btn pill" style="background:var(--p4)" onclick="newPuzzle()">▶ New</button>
+    </div>
+  </div>
+  <div class="fox-helper fox-slot" onclick="say('Drag each shape to its matching home!')"></div>
+</section>
+
+<!-- MATH (count & add) -->
+<section id="math" class="screen">
+  <div class="topbar"><button class="btn circle" style="background:var(--p6)" onclick="go('home')">🏠</button><h1>Math</h1><div class="stars" id="st8">⭐0</div></div>
+  <div class="stage">
+    <div class="prompt" id="mathPrompt">How many?</div>
+    <div class="card" id="mathCard"><div id="mathObjs"></div><div id="mathExpr"></div></div>
+    <div class="controls" id="mathChoices"></div>
+    <div class="controls">
+      <button class="btn pill" style="background:var(--p3)" onclick="sayMath()">🔊 Again</button>
+      <button class="btn pill" style="background:var(--p2)" onclick="newMath()">▶ New</button>
+    </div>
+  </div>
+  <div class="fox-helper fox-slot" onclick="sayMath()"></div>
 </section>
 
 <!-- DRAW / TRACE -->
@@ -323,6 +379,8 @@ function bump(el){ if(!el)return; el.classList.remove('bump'); void el.offsetWid
 function go(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); mountFoxes();
   if(id==='stars'){ $('starBig').textContent=getStars(); renderStickers(); }
   if(id==='count'){ newCount(); }
+  if(id==='puzzle'){ newPuzzle(); say('Drag each shape to its matching home!'); }
+  if(id==='math'){ newMath(); }
   if(id==='letters'){ bump($('letterCard')); say("Let's learn letters! Tap to hear them."); }
   if(id==='words'){ bump($('wordCard')); say("Let's read a word! I will sound it out."); }
   if(id==='numbers'){ bump($('numCard')); say("Let's count numbers with me!"); }
@@ -353,7 +411,7 @@ function addStar(msg){ const before=getStars(); const now=before+1; localStorage
   const newSticker=(now%5===0);
   say((msg||'Great job!')+(newSticker?' You earned a new sticker!':''));
   $('pop').classList.add('on'); setTimeout(()=>$('pop').classList.remove('on'),1100); confetti(); }
-function refreshStars(){ const s='⭐'+getStars(); ['st1','st2','st3','st4','st5','st6'].forEach(id=>{ const el=$(id); if(el) el.textContent=s; }); }
+function refreshStars(){ const s='⭐'+getStars(); ['st1','st2','st3','st4','st5','st6','st7','st8'].forEach(id=>{ const el=$(id); if(el) el.textContent=s; }); }
 function renderStickers(){ const shelf=$('stickerShelf'); if(!shelf)return; const n=Math.floor(getStars()/5); shelf.innerHTML='';
   if(n===0){ shelf.innerHTML='<span style="font-size:min(4.5vw,20px);opacity:.5">No stickers yet — play to earn!</span>'; return; }
   for(let i=0;i<n;i++){ const s=document.createElement('span'); s.textContent=STICKERS[i%STICKERS.length]; s.style.animation='pop2 .4s ease both'; s.style.animationDelay=(i*0.05)+'s'; shelf.appendChild(s); } }
@@ -475,12 +533,16 @@ const PICS=[FOX_ART,BFLY_ART,FLOWER_ART,FISH_ART,HOUSE_ART,CAT_ART];
 const PICNAME=['a fox like me','a butterfly','a flower','a fish','a house','a cat'];
 let selColor='#ff5d8f', colorReady=false, pic=0;
 function initColor(){ buildColorPalette(); loadPicture(); colorReady=true; }
-function buildColorPalette(){ const p=$('colorPalette'); p.innerHTML=''; const cols=COLORS.concat(['#ffffff']);
-  cols.forEach((c,i)=>{ const b=document.createElement('button'); b.className='sw'+(i===0?' sel':''); b.style.background=c; if(c==='#ffffff'){ b.style.borderColor='#bbb'; }
+const COLOR_PALETTE=['#ff5d8f','#ff2d55','#ff7a59','#ffb13d','#ffe14d','#9be15d','#3dd6a8','#2ec4b6','#4ea8ff','#5b7cff','#9b6bff','#d16bff','#ff6bd6','#8b5a2b','#000000','#ffffff'];
+function buildColorPalette(){ const p=$('colorPalette'); p.innerHTML='';
+  COLOR_PALETTE.forEach((c,i)=>{ const b=document.createElement('button'); b.className='sw'+(i===0?' sel':''); b.style.background=c; if(c==='#ffffff'){ b.style.borderColor='#bbb'; }
     b.onclick=()=>{ selColor=c; document.querySelectorAll('#colorPalette .sw').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); }; p.appendChild(b); });
-  selColor=COLORS[0]; }
+  selColor=COLOR_PALETTE[0]; }
 function loadPicture(){ const art=$('colorArt'); art.innerHTML=PICS[pic];
-  art.querySelectorAll('.region').forEach(r=>{ r.addEventListener('click',()=>{ r.style.fill=selColor; chime2(); }); }); }
+  art.querySelectorAll('.region').forEach(r=>{ r.addEventListener('click',(e)=>{ r.style.fill=selColor; chime2(); sparkleAt(e.clientX,e.clientY); }); }); }
+function sparkleAt(x,y){ const e=['✨','⭐','🌟','💫']; for(let i=0;i<6;i++){ const s=document.createElement('div'); s.textContent=e[i%e.length];
+  s.style.cssText='position:fixed;left:'+x+'px;top:'+y+'px;font-size:'+(14+Math.random()*14)+'px;pointer-events:none;z-index:60;transition:transform .6s ease,opacity .6s ease;will-change:transform,opacity;';
+  document.body.appendChild(s); requestAnimationFrame(()=>{ s.style.transform='translate('+(Math.random()*90-45)+'px,'+(-28-Math.random()*55)+'px) rotate('+(Math.random()*180-90)+'deg)'; s.style.opacity='0'; }); setTimeout(()=>s.remove(),640); } }
 function newPicture(){ pic=(pic+1)%PICS.length; loadPicture(); say("Let's color "+PICNAME[pic]+"!"); }
 function finishColor(){ addStar('Beautiful coloring!'); }
 function chime2(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createGain(); o.connect(actx.destination); o.gain.setValueAtTime(.0001,actx.currentTime); o.gain.exponentialRampToValueAtTime(.18,actx.currentTime+.01); o.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.14); const s=actx.createOscillator(); s.type='sine'; s.frequency.value=880; s.connect(o); s.start(); s.stop(actx.currentTime+.14); }catch(e){} }
@@ -513,6 +575,54 @@ function storyPrev(){ if(pi>0){ pi--; showPage(); } }
 function newStory(){ openStory(si+1); }
 function replayStory(){ say(STORIES[si].pages[pi].t); }
 
+/* ---- puzzle (drag a colored shape onto its matching gray home) ---- */
+const PSHAPES=[['circle','#ff5d8f'],['square','#4ea8ff'],['triangle','#3dd6a8'],['star','#ffb13d'],['diamond','#9b6bff'],['heart','#ff6bd6']];
+let puzSlots=[], puzSz=80;
+function newPuzzle(){ const card=$('puzCard'); if(!card)return; card.innerHTML=''; puzSlots=[];
+  const rect=card.getBoundingClientRect(); if(rect.width<40){ setTimeout(newPuzzle,120); return; }
+  const n=3; const pool=PSHAPES.slice().sort(()=>Math.random()-0.5).slice(0,n);
+  const sz=Math.max(52,Math.min(rect.width/(n+1), rect.height*0.30)); puzSz=sz;
+  const gap=(rect.width-n*sz)/(n+1);
+  const slotY=rect.height*0.14, trayY=rect.height*0.60;
+  pool.forEach((sp,i)=>{ const x=gap+i*(sz+gap);
+    const slot=document.createElement('div'); slot.className='shape slot sh-'+sp[0];
+    slot.style.setProperty('--sz',sz+'px'); slot.style.left=x+'px'; slot.style.top=slotY+'px';
+    card.appendChild(slot); puzSlots.push({type:sp[0], cx:x+sz/2, cy:slotY+sz/2, filled:false}); });
+  const order=pool.map((_,i)=>i).sort(()=>Math.random()-0.5);
+  order.forEach((idx,posi)=>{ const sp=pool[idx]; const x=gap+posi*(sz+gap);
+    const pc=document.createElement('div'); pc.className='shape piece sh-'+sp[0]; pc.dataset.type=sp[0];
+    pc.style.setProperty('--sz',sz+'px'); pc.style.background=sp[1]; pc.style.left=x+'px'; pc.style.top=trayY+'px';
+    pc.dataset.homeX=x; pc.dataset.homeY=trayY; card.appendChild(pc); makeDraggable(pc,card); });
+  $('puzPrompt').textContent='Drag each shape to its home!'; }
+function makeDraggable(pc,card){ let ox=0,oy=0,active=false;
+  pc.addEventListener('pointerdown',e=>{ if(pc.classList.contains('locked'))return; active=true; pc.classList.add('dragging'); try{pc.setPointerCapture(e.pointerId);}catch(_){}
+    const r=card.getBoundingClientRect(); ox=e.clientX-r.left-parseFloat(pc.style.left); oy=e.clientY-r.top-parseFloat(pc.style.top); e.preventDefault(); });
+  pc.addEventListener('pointermove',e=>{ if(!active)return; const r=card.getBoundingClientRect();
+    let x=e.clientX-r.left-ox, y=e.clientY-r.top-oy; x=Math.max(0,Math.min(r.width-puzSz,x)); y=Math.max(0,Math.min(r.height-puzSz,y));
+    pc.style.left=x+'px'; pc.style.top=y+'px'; });
+  const up=()=>{ if(!active)return; active=false; pc.classList.remove('dragging'); dropPiece(pc); };
+  pc.addEventListener('pointerup',up); pc.addEventListener('pointercancel',up); }
+function dropPiece(pc){ const cx=parseFloat(pc.style.left)+puzSz/2, cy=parseFloat(pc.style.top)+puzSz/2;
+  let best=-1,bd=1e9; puzSlots.forEach((s,i)=>{ if(s.filled||s.type!==pc.dataset.type)return; const d=Math.hypot(s.cx-cx,s.cy-cy); if(d<bd){bd=d;best=i;} });
+  if(best>=0 && bd<puzSz*0.8){ const s=puzSlots[best]; pc.style.left=(s.cx-puzSz/2)+'px'; pc.style.top=(s.cy-puzSz/2)+'px'; pc.classList.add('locked'); s.filled=true; chime2();
+    if(puzSlots.every(s=>s.filled)){ setTimeout(()=>{ $('puzPrompt').textContent='You did it! 🎉'; addStar('You solved the puzzle!'); },300); } }
+  else { pc.style.left=pc.dataset.homeX+'px'; pc.style.top=pc.dataset.homeY+'px'; say('Find the home that matches!'); } }
+
+/* ---- math (count & add within 8, big clear objects + number choices) ---- */
+let mathAns=0, mathSayTxt='';
+function newMath(){ const add=Math.random()<0.6; const emo=CE[Math.floor(Math.random()*CE.length)]; let html='';
+  if(add){ const a=1+Math.floor(Math.random()*4), b=1+Math.floor(Math.random()*4); mathAns=a+b;
+    html=emo.repeat(a)+'<span style="color:var(--p1);margin:0 .15em">＋</span>'+emo.repeat(b);
+    $('mathExpr').textContent=a+' + '+b+' = ?'; $('mathPrompt').textContent='How many in all?'; mathSayTxt='How many in all? '+a+' plus '+b+'?'; }
+  else { const nn=2+Math.floor(Math.random()*8); mathAns=nn; html=emo.repeat(nn); $('mathExpr').textContent='= ?'; $('mathPrompt').textContent='How many?'; mathSayTxt='How many do you see?'; }
+  $('mathObjs').innerHTML=html; say(mathSayTxt);
+  const opts=new Set([mathAns]); while(opts.size<3){ const d=mathAns+(Math.floor(Math.random()*5)-2); if(d>=1&&d<=15)opts.add(d); }
+  const arr=[...opts].sort(()=>Math.random()-0.5); const box=$('mathChoices'); box.innerHTML='';
+  arr.forEach(v=>{ const b=document.createElement('button'); b.className='btn pill'; b.textContent=v; b.onclick=()=>pickMath(v,b); box.appendChild(b); }); }
+function pickMath(v,b){ if(v===mathAns){ b.style.background='var(--p3)'; $('mathPrompt').textContent='Yes! It is '+mathAns+'! 🎉'; addStar('That is right! '+mathAns+'!'); setTimeout(newMath,1500); }
+  else { b.classList.add('shake'); say('Oops, try again!'); setTimeout(()=>b.classList.remove('shake'),450); } }
+function sayMath(){ say(mathSayTxt||'How many do you see?'); }
+
 /* ---- online content pack: fresh daily content from the internet, with offline fallback ---- */
 function applyPack(p){ try{
     if(p && Array.isArray(p.stories) && p.stories.length){ STORIES=p.stories.map(s=>({title:s.title||'Story', pages:(s.pages||[]).map(pg=>({t:pg.t||'', e:pg.e||pg.emojis||[]}))})); if(si>=STORIES.length)si=0; if(!STORIES[si]||pi>=STORIES[si].pages.length)pi=0; }
@@ -524,7 +634,7 @@ fetch('pack.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).
       if($('words').classList.contains('on'))drawWord(); if($('stories').classList.contains('on'))showPage(); }
   }).catch(e=>{});
 
-window.addEventListener('resize',()=>{ if($('draw').classList.contains('on')) fitCanvas(); });
+window.addEventListener('resize',()=>{ if($('draw').classList.contains('on')) fitCanvas(); if($('puzzle').classList.contains('on')) newPuzzle(); });
 refreshStars();
 </script>
 </body>
